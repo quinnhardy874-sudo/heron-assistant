@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Heron Landscaping — Winter Flyer</title>
+<!--
+  Heron Landscaping winter flyer. One template, two trims.
+  Open as flyer.html?size=letter or flyer.html?size=half.
+  Every measurement is in inches. The page box = trim + bleed on every side.
+  Rendered to PDF by ../scripts/build.js (Playwright/Chromium).
+-->
+<style>
+  @font-face { font-family: "Anton"; src: url("fonts/anton-latin-400-normal.woff2") format("woff2"); font-weight: 400; }
+  @font-face { font-family: "Inter"; src: url("fonts/inter-latin-400-normal.woff2") format("woff2"); font-weight: 400; }
+  @font-face { font-family: "Inter"; src: url("fonts/inter-latin-700-normal.woff2") format("woff2"); font-weight: 700; }
+
+  :root {
+    --ink: #141414;      /* text */
+    --paper: #FFFFFF;
+    --accent: #829D3C;   /* extracted from heron-logo.png by scripts/extract_colors.py */
+  }
+  @page { margin: 0; }
+  html, body { margin: 0; padding: 0; background: var(--paper); }
+  * { box-sizing: border-box; }
+  body { -webkit-print-color-adjust: exact; print-color-adjust: exact; color: var(--ink); }
+
+  #page  { position: relative; overflow: hidden; background: var(--paper); }
+  #trim  { position: absolute; }
+  .abs   { position: absolute; white-space: nowrap; }
+
+  .kicker   { font-family: "Inter"; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; }
+  .head     { font-family: "Anton"; line-height: 1.0; text-transform: uppercase; letter-spacing: 0.005em; }
+  .head .bar { position: absolute; background: var(--accent); }
+  .svc h2   { font-family: "Anton"; font-weight: 400; margin: 0 0 0.14em 0; text-transform: uppercase; letter-spacing: 0.01em; line-height: 1.05; }
+  .svc ul   { list-style: none; margin: 0; padding: 0; font-family: "Inter"; font-weight: 400; line-height: 1.38; }
+  .svc      { border-left-style: solid; border-left-color: var(--accent); }
+  .band     { background: var(--accent); }
+  .cta      { font-family: "Inter"; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; }
+  .phone    { font-family: "Anton"; line-height: 1.0; letter-spacing: 0.01em; }
+  .tabtext  { writing-mode: vertical-rl; transform: rotate(180deg); display: flex; flex-direction: column; align-items: center; }
+  .tabtext .p { font-family: "Anton"; line-height: 1.05; letter-spacing: 0.01em; }
+  .tabtext .n { font-family: "Inter"; font-weight: 700; line-height: 1.1; letter-spacing: 0.02em; }
+  .h2x      { font-family: "Anton"; text-transform: uppercase; letter-spacing: 0.01em; }
+  .svcli    { font-family: "Inter"; font-weight: 400; }
+  .tear     { font-family: "Inter"; font-weight: 700; }
+  svg.cuts  { position: absolute; overflow: visible; }
+</style>
+</head>
+<body>
+<div id="page"><div id="trim"></div></div>
+
+<script>
+/* ---------- Single source of truth for copy ---------- */
+const PHONE = "410-830-0843";            // confirmed by owner, 2026-12-06
+const COPY = {
+  kicker: "Winter services — Baltimore County",
+  head: ["Frozen gutters.", "Buried driveway.", "We handle both."],
+  services: [
+    { title: "Gutter cleaning", lines: ["Leaves and muck cleared out", "Water drains off instead of freezing", "Less ice backing up under your shingles"] },
+    { title: "Snow removal",    lines: ["Driveways and walkways cleared", "Out the door on time after a storm"] },
+  ],
+  cta: "Call or text for a quote",
+  tear: "Tear one off — call or text for a quote",
+  tabName: "Heron Landscaping",
+};
+
+/* ---------- Per-trim specs (inches / points) ---------- */
+const SPECS = {
+  letter: { W: 8.5, H: 11,  b: 0.125, m: 0.5, Lmin: 0.85, Lmax: 1.15, headTop: 0.86, kickerPt: 11,  headGap: 0.26,
+            bandH: 1.56, tearRow: 0.36, tabH: 1.85, ctaPt: 19, svcTitlePt: 28, svcBodyPt: 13, svcRule: 0.06, svcPad: 0.2, svcGap: 0.2,
+            tearPt: 10.5, tabNamePt: 6.5, tabPhoneMaxPt: 17, phoneRatio: 0.84, dash: [4, 3], stroke: 0.6 },
+  half:   { W: 5.5, H: 8.5, b: 0.125, m: 0.5, Lmin: 0.6, Lmax: 0.8, headTop: 0.74, kickerPt: 7.5, headGap: 0.24,
+            bandH: 1.22, tearRow: 0.28, tabH: 1.6,  ctaPt: 12.5, svcTitlePt: 18, svcBodyPt: 9, svcRule: 0.045, svcPad: 0.13, svcGap: 0.16,
+            tearPt: 7.5, tabNamePt: 5, tabPhoneMaxPt: 11, phoneRatio: 0.84, dash: [3, 2.2], stroke: 0.5 },
+};
+
+const size = new URLSearchParams(location.search).get("size") || "letter";
+const S = SPECS[size];
+const PT = 1 / 72;           // 1pt in inches
+const IN = 96;               // CSS px per inch
+const px = (inch) => inch * IN + "px";
+
+/* logo geometry from scripts/extract_colors.py (1024px canvas) */
+const LOGO = { canvas: 1024, x0: 112, y0: 66, x1: 913, y1: 919 };
+
+function el(tag, cls, parent, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  (parent || trim).appendChild(e);
+  return e;
+}
+function place(e, x, y, w, h) {
+  e.style.left = px(x); e.style.top = px(y);
+  if (w != null) e.style.width = px(w);
+  if (h != null) e.style.height = px(h);
+}
+/* cap top and baseline (in) of Anton text inside a line box of height lineH */
+function glyphBox(text, pt, lineH) {
+  const c = document.createElement("canvas").getContext("2d");
+  c.font = `400 ${pt}pt Anton`;
+  const m = c.measureText(text.toUpperCase());
+  const asc = m.fontBoundingBoxAscent / IN, desc = m.fontBoundingBoxDescent / IN;
+  const base = (lineH - (asc + desc)) / 2 + asc;
+  return { base, capTop: base - m.actualBoundingBoxAscent / IN };
+}
+/* width (in) of text at a given pt size, measured in the real font */
+function measure(text, cls, pt) {
+  const s = el("span", "abs " + cls, document.body, text);
+  s.style.fontSize = pt + "pt"; s.style.visibility = "hidden";
+  const w = s.getBoundingClientRect().width / IN;
+  s.remove();
+  return w;
+}
+
+const page = document.getElementById("page");
+const trim = document.getElementById("trim");
+page.style.width = px(S.W + 2 * S.b); page.style.height = px(S.H + 2 * S.b);
+place(trim, S.b, S.b, S.W, S.H);
+
+const report = { size, issues: [], boxes: {} };
+const contentW = S.W - 2 * S.m;
+
+Promise.all(['400 10pt Anton', '400 10pt Inter', '700 10pt Inter'].map(f => document.fonts.load(f, "0123456789-ABCabc")))
+  .then(() => document.fonts.ready).then(() => {
+  if (![...document.fonts].every(f => f.status === "loaded")) report.issues.push("a font failed to load");
+  /* ---- Kicker (service area) ---- */
+  const k = el("div", "abs kicker", null, COPY.kicker);
+  k.style.fontSize = S.kickerPt + "pt";
+  place(k, S.m, S.m);
+
+  /* ---- Vertical budget, bottom-up ---- */
+  const tabTop   = S.H - S.tabH;
+  const tearTop  = tabTop - S.tearRow;
+  const bandTop  = tearTop - S.bandH;
+  const headAvail = bandTop - 3 * S.Lmin - S.headTop;   // leave room for the smallest allowed logo zone
+
+  /* ---- Headline: one size for all lines, fit to width and to height ---- */
+  const widest = Math.max(...COPY.head.map(t => measure(t, "head", 100)));
+  let headPt = Math.min(100 * contentW / widest, (headAvail / COPY.head.length) / PT / 1.0);
+  headPt = Math.floor(headPt * 4) / 4;
+  const lineH = headPt * PT * 1.0;
+  const h = el("div", "abs head");
+  h.style.fontSize = headPt + "pt";
+  place(h, S.m, S.headTop);
+  const gb = glyphBox(COPY.head[0], headPt, lineH);
+  const barPad = (gb.base - gb.capTop) * 0.16;          // bar padding around the caps
+  const barExtra = barPad * 1.6;                        // push last line down so the bar clears line above
+  COPY.head.forEach((t, i) => {
+    const line = el("div", "abs", h, t);
+    const last = i === COPY.head.length - 1;
+    line.style.top = px(i * lineH + (last ? barExtra : 0)); line.style.left = "0px"; line.style.lineHeight = px(lineH);
+    if (i === COPY.head.length - 1) {
+      // accent bar behind the last line, bleeding off the left edge
+      const w = measure(t, "head", headPt);
+      const bar = el("div", "bar", h);
+      const g = glyphBox(t, headPt, lineH);            // cap top / baseline inside the line box (inches)
+      const pad = barPad, y0 = i * lineH + barExtra;
+      bar.style.left = px(-(S.m + S.b)); bar.style.width = px(S.m + S.b + w + pad * 1.4);
+      bar.style.top = px(y0 + g.capTop - pad); bar.style.height = px(g.base - g.capTop + 2 * pad);
+      report.barBox = [-(S.m + S.b), S.headTop + y0 + g.capTop - pad, w + pad * 1.4, S.headTop + y0 + g.base + pad];
+      report.prevLineBaseline = S.headTop + (i - 1) * lineH + g.base;
+      h.appendChild(line); // keep text above the bar
+    }
+  });
+  const headBottom = S.headTop + COPY.head.length * lineH + barExtra;
+  report.headlinePt = headPt;
+
+  /* ---- Logo: used as supplied, clear space = its own (visible) height on every side ---- */
+  const aspect = (LOGO.x1 - LOGO.x0 + 1) / (LOGO.y1 - LOGO.y0 + 1);       // mark width / height
+  const svcNeed = Math.max(...COPY.services.flatMap(sv => [measure(sv.title, "h2x", S.svcTitlePt),
+                    ...sv.lines.map(l => measure(l, "svcli", S.svcBodyPt))])) + S.svcRule + S.svcPad + 0.08;
+  const Lh = (bandTop - headBottom) / 3, Lw = (contentW - svcNeed) / (2 + aspect);
+  S.L = Math.min(S.Lmax, Lh, Lw);
+  report.logoL = { used: +S.L.toFixed(3), byHeight: +Lh.toFixed(3), byWidth: +Lw.toFixed(3), max: S.Lmax };
+  const imgW = S.L * LOGO.canvas / (LOGO.y1 - LOGO.y0 + 1);       // canvas size giving mark height L
+  const markW = imgW * (LOGO.x1 - LOGO.x0 + 1) / LOGO.canvas;
+  const mTop = headBottom + ((bandTop - headBottom) - S.L) / 2;   // centred; clear space >= L above and below
+  const mLeft = S.W - S.m - S.L - markW;
+  const img = el("img", "abs");
+  img.src = "assets/heron-logo.png"; img.alt = "Heron Landscaping";
+  img.style.width = px(imgW); img.style.height = px(imgW);
+  place(img, mLeft - imgW * LOGO.x0 / LOGO.canvas, mTop - imgW * LOGO.y0 / LOGO.canvas);
+  report.boxes.logoMark = [mLeft, mTop, mLeft + markW, mTop + S.L];
+  report.boxes.logoClear = [mLeft - S.L, mTop - S.L, mLeft + markW + S.L, mTop + 2 * S.L];
+  report.logoClearCheck = { above: +(mTop - headBottom).toFixed(3), below: +(bandTop - mTop - S.L).toFixed(3), right: +(S.W - S.m - mLeft - markW).toFixed(3), required: +S.L.toFixed(3) };
+
+  /* ---- Services (left column, outside the logo clear zone) ---- */
+  const colW = (mLeft - S.L) - S.m;
+  let y = headBottom + S.headGap;
+  COPY.services.forEach((svc) => {
+    const box = el("div", "abs svc");
+    box.style.borderLeftWidth = px(S.svcRule); box.style.paddingLeft = px(S.svcPad);
+    box.style.whiteSpace = "normal";
+    place(box, S.m, y, colW);
+    const h2 = el("h2", "", box, svc.title); h2.style.fontSize = S.svcTitlePt + "pt";
+    const ul = el("ul", "", box); ul.style.fontSize = S.svcBodyPt + "pt";
+    svc.lines.forEach(l => { const li = el("li", "", ul, l); li.style.whiteSpace = "nowrap"; });
+    const r = box.getBoundingClientRect();
+    const textW = Math.max(...[...box.querySelectorAll("li,h2")].map(n => {
+      const rg = document.createRange(); rg.selectNodeContents(n); return rg.getBoundingClientRect().width;
+    })) / IN + S.svcRule + S.svcPad;
+    if (textW > colW + 0.001) report.issues.push(`service text overflows column: ${textW.toFixed(3)} > ${colW.toFixed(3)}`);
+    y += r.height / IN + S.svcGap;
+  });
+  // centre the service stack in the space between headline and band (never closer than headGap)
+  const svcH = (y - S.svcGap) - (headBottom + S.headGap);
+  const svcTop = headBottom + Math.max(S.headGap, (bandTop - headBottom - svcH) / 2);
+  const shift = svcTop - (headBottom + S.headGap);
+  trim.querySelectorAll(".svc").forEach(b => { b.style.top = px(parseFloat(b.style.top) / IN + shift); });
+  const svcBottom = svcTop + svcH;
+  report.boxes.services = [S.m, svcTop, S.m + colW, svcBottom];
+  if (svcBottom > bandTop - 0.12) report.issues.push(`services collide with band: ${svcBottom.toFixed(3)} > ${(bandTop - 0.12).toFixed(3)}`);
+
+  /* ---- CTA band (full bleed) ---- */
+  const band = el("div", "abs band");
+  place(band, -S.b, bandTop, S.W + 2 * S.b, S.bandH);
+  const cta = el("div", "abs cta", null, COPY.cta); cta.style.fontSize = S.ctaPt + "pt";
+  const phoneMax = headPt * S.phoneRatio;
+  const phonePt = Math.floor(Math.min(phoneMax, 100 * contentW / measure(PHONE, "phone", 100)) * 4) / 4;
+  const ph = el("div", "abs phone", null, PHONE); ph.style.fontSize = phonePt + "pt"; ph.dataset.role = "phone";
+  const ctaH = S.ctaPt * PT * 1.2, phH = phonePt * PT * 1.0, gap = S.ctaPt * PT * 0.35;
+  const blockTop = bandTop + (S.bandH - (ctaH + gap + phH)) / 2;
+  place(cta, S.m, blockTop); cta.style.lineHeight = px(ctaH);
+  place(ph, S.m, blockTop + ctaH + gap); ph.style.lineHeight = px(phH);
+  report.phonePt = phonePt;
+  report.phoneCapHeightIn = +(phonePt * PT * 0.735).toFixed(3); // Anton cap height ~0.735 em (verified in QA from raster)
+
+  /* ---- Tear-off strip ---- */
+  const tear = el("div", "abs tear", null, COPY.tear); tear.style.fontSize = S.tearPt + "pt";
+  tear.style.lineHeight = px(S.tearRow); place(tear, S.m, tearTop);
+
+  const n = 8, tabW = contentW / n;
+  const zoneA = tabTop + 0.1, zoneB = S.H - S.m;              // text stays inside the safe area
+  const tabPhonePt = Math.floor(Math.min(S.tabPhoneMaxPt, 100 * (zoneB - zoneA) / measure(PHONE, "phone", 100)) * 4) / 4;
+  report.tabPhonePt = tabPhonePt;
+  report.tabs = [];
+  for (let i = 0; i < n; i++) {
+    const t = el("div", "abs tabtext");
+    const p = el("span", "p", t, PHONE); p.style.fontSize = tabPhonePt + "pt"; p.dataset.role = "phone";
+    const nm = el("span", "n", t, COPY.tabName); nm.style.fontSize = S.tabNamePt + "pt";
+    const r = t.getBoundingClientRect();
+    const w = r.width / IN, hh = r.height / IN;
+    const cx = S.m + (i + 0.5) * tabW, cy = (zoneA + zoneB) / 2;
+    place(t, cx - w / 2, cy - hh / 2);
+    report.tabs.push({ i, left: S.m + i * tabW, right: S.m + (i + 1) * tabW, textL: cx - w / 2, textR: cx + w / 2, textT: cy - hh / 2, textB: cy + hh / 2 });
+    if (w > tabW - 0.08) report.issues.push(`tab ${i} text too wide`);
+    if (hh > zoneB - zoneA + 0.001) report.issues.push(`tab ${i} text too tall`);
+  }
+
+  /* ---- Dashed cut lines (SVG, exact geometry) ---- */
+  const svgNS = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(svgNS, "svg");
+  svg.setAttribute("class", "cuts");
+  svg.setAttribute("width", px(S.W)); svg.setAttribute("height", px(S.H));
+  svg.style.left = "0px"; svg.style.top = "0px";
+  const line = (x1, y1, x2, y2) => {
+    const l = document.createElementNS(svgNS, "line");
+    [["x1", x1], ["y1", y1], ["x2", x2], ["y2", y2]].forEach(([a, v]) => l.setAttribute(a, v * IN));
+    l.setAttribute("stroke", "#141414"); l.setAttribute("stroke-width", S.stroke * IN / 72);
+    l.setAttribute("stroke-dasharray", S.dash.map(d => d * IN / 72).join(" "));
+    svg.appendChild(l);
+  };
+  line(S.m, tabTop, S.W - S.m, tabTop);
+  for (let i = 0; i <= n; i++) line(S.m + i * tabW, tabTop, S.m + i * tabW, S.H + S.b);
+  trim.appendChild(svg);
+  report.cutLinesX = Array.from({ length: n + 1 }, (_, i) => +(S.m + i * tabW).toFixed(4));
+  report.tabTop = tabTop;
+
+  /* ---- Safe-area audit of every text node ---- */
+  const tr = trim.getBoundingClientRect();
+  trim.querySelectorAll(".kicker,.head > div:not(.bar),.svc,.cta,.phone,.tear,.tabtext").forEach(e => {
+    const r = e.getBoundingClientRect();
+    const L = (r.left - tr.left) / IN, T = (r.top - tr.top) / IN, R = (r.right - tr.left) / IN, B = (r.bottom - tr.top) / IN;
+    if (L < S.m - 0.001 || T < S.m - 0.001 || R > S.W - S.m + 0.001 || B > S.H - S.m + 0.001)
+      report.issues.push(`outside safe area: ${e.className} "${e.textContent.slice(0, 24)}" [${L.toFixed(3)},${T.toFixed(3)},${R.toFixed(3)},${B.toFixed(3)}]`);
+  });
+  report.phoneCount = trim.querySelectorAll('[data-role="phone"]').length;
+  report.phoneAllMatch = [...trim.querySelectorAll('[data-role="phone"]')].every(e => e.textContent === PHONE);
+
+  img.decode().then(() => { window.__REPORT__ = report; document.body.dataset.ready = "1"; });
+});
+</script>
+</body>
+</html>
