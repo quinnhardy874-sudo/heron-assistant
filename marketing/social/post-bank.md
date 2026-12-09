@@ -1,6 +1,6 @@
 # Facebook Post Bank
 
-One post a day, every day, alternating Pages: **Roofline Kit** (Christmas lights) on odd days of the month, **Heron Landscaping** (landscaping/home services only, no Christmas lights) on even days. Post the next unused entry for that Page, skipping anything marked ON HOLD, then log it in `post-log.md`.
+One post a day, every day, alternating Pages: **Roofline Kit** (Christmas lights) on odd days of the month, **Heron Landscaping** (landscaping/home services only, no Christmas lights) on even days. Post the next unused entry for that Page (Heron: start with the WINTER SET), skipping anything marked ON HOLD, then log it in `post-log.md`.
 
 Rules:
 - No fake reviews, testimonials, customer names or made-up numbers.
@@ -97,6 +97,71 @@ All four come cut to your roofline with every bulb already on.
 ## Heron Landscaping (landscaping and home services only, Towson and nearby)
 
 Quinn's rule (2026-10-11): Heron Page posts are landscaping/home services only. Christmas lights go on the Roofline Kit Page. Only list services Heron actually does: mowing, edging, mulching, bed cleanup, leaf removal, fall/seasonal cleanups.
+
+### WINTER SET (written 2026-12-09, post these first; the fall HL-04 to HL-10 posts are ON HOLD until spring)
+Style rule (Quinn 2026-12-09): every post opens with a hook line that stops the scroll, uses short lines and 1-3 emoji, and ends with ONE clear action (text a keyword to 410-830-0843). No engagement bait, no invented scarcity, no prices unless Quinn confirms them. Use a real job photo whenever one exists.
+
+### HL-11 (text)
+It snowed overnight. Your driveway is still buried. ❄️
+
+Heron Landscaping is booking snow removal for homes in 21204 and 21212 this winter.
+
+Text SNOW + your address to 410-830-0843 and I'll send you a price today.
+
+### HL-12 (text)
+Your gutters are full of wet leaves right now. 🍂
+
+Clogged gutters are a common reason ice backs up at the roof edge and water gets in where it shouldn't. A cleanout now is cheaper than the repair later.
+
+Heron Landscaping does gutter cleaning around Towson.
+Text GUTTERS + your address to 410-830-0843
+
+### HL-13 (text)
+Who clears your driveway when you're out of town? ❄️
+
+Heron Landscaping is setting up a snow route in Towson, so your drive is handled before you're up.
+
+Text SNOW to 410-830-0843 for a price.
+
+### HL-14 (text)
+4 things that happen when you skip the gutters in winter:
+
+💧 Overflow runs down your siding
+🧊 Ice builds up at the roof edge
+🍂 Leaves freeze into a solid plug
+🔧 The fix costs more than the cleaning
+
+Heron Landscaping, Towson. Text GUTTERS to 410-830-0843
+
+### HL-15 (text)
+Past clients get first pick. 🙌
+
+If Heron has done work at your place before, I'm holding snow removal spots for you first. Text YES to 410-830-0843 and I'll send details.
+
+### HL-16 (text)
+Quick winter yard checklist:
+
+✅ Leaves out of the gutters
+✅ Walks and driveway ready for snow
+✅ Beds cleaned up for spring
+
+Heron Landscaping handles all three around Towson.
+Text 410-830-0843 and tell me which one you need.
+
+### HL-17 (text)
+Owner-run. Local. I answer my own phone. 📲
+
+Heron Landscaping: snow removal, gutter cleaning and seasonal yard work for Towson homeowners.
+
+Text Quinn: 410-830-0843
+
+### HL-18 (text)
+Waking up to a clear driveway is a nice way to start a snow day. ☕
+
+Snow removal in 21204 and 21212 is open for booking.
+Text SNOW + your address to 410-830-0843.
+
+---
 
 ### HL-01 (photo: fall yard)
 Leaves are starting to drop. 🍂
