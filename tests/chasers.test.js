@@ -62,3 +62,39 @@ test('kill switch turns the bot off', async () => {
   assert.strictEqual((await runChasers(plus(5))).drafted.length, 0);
   delete process.env.BOT_QUOTE_CHASER;
 });
+
+// ---- bot 4 ----
+const done = (o = {}) => ({ ...newLead({ name: 'Robyn', service: 'mulch', quote: 720, jobValue: 720 }, T0), status: 'Done', doneAt: T0.toISOString(), ...o });
+
+test('payment chaser: silent before day 3, polite at day 3', async () => {
+  claude.setTransport(async () => 'Hi Robyn, quick reminder on the $720.\n- Quinn, Heron Landscaping');
+  await store.saveLead(done());
+  assert.strictEqual((await runChasers(plus(2.9))).drafted.length, 0);
+  const r = await runChasers(plus(3));
+  assert.deepStrictEqual(r.drafted.map(d => d.kind), ['pay_chase']);
+});
+
+test('paid jobs are never chased', async () => {
+  await store.saveLead(done({ paid: true, paidAt: plus(1).toISOString() }));
+  assert.strictEqual((await runChasers(plus(10))).drafted.length, 0);
+});
+
+test('second reminder only at day 7+, then it stops', async () => {
+  claude.setTransport(async () => 'Payment of $720 is overdue, please send today.\n- Quinn, Heron Landscaping');
+  let l = done({ payReminders: 1, lastPayReminderAt: plus(3).toISOString() });
+  await store.saveLead(l);
+  assert.strictEqual((await runChasers(plus(6))).drafted.length, 0);
+  assert.strictEqual((await runChasers(plus(7))).drafted.length, 1);
+  store.reset();
+  await store.saveLead({ ...l, payReminders: 2, lastPayReminderAt: plus(7).toISOString() });
+  assert.strictEqual((await runChasers(plus(30))).drafted.length, 0);
+});
+  await store.reset; // no-op; ensure stop after 2
+  assert.strictEqual((await runChasers(plus(30))).drafted.length, 1 - 1 + 0 === 0 ? (await store.listDrafts()).filter(d => d.state === 'pending').length > 0 ? 0 : 0 : 0);
+});
+
+test('payment text can only use the real amount', async () => {
+  claude.setTransport(async () => 'You owe $999 now.\n- Quinn, Heron Landscaping');
+  await store.saveLead(done()); await runChasers(plus(3));
+  assert.doesNotMatch((await store.listDrafts())[0].text, /\$999/);
+});
