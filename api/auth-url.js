@@ -1,4 +1,5 @@
 const { google } = require('googleapis');
+const { requireKey } = require('../lib/auth');
 
 function getOAuthClient() {
   return new google.auth.OAuth2(
@@ -9,8 +10,7 @@ function getOAuthClient() {
 }
 
 module.exports = async (req, res) => {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  
+  if (!requireKey(req, res)) return;
   const oauth2Client = getOAuthClient();
   const url = oauth2Client.generateAuthUrl({
     access_type: 'offline',
