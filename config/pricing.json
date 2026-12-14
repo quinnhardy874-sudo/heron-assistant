@@ -1,0 +1,62 @@
+{
+  "_note": "EDIT ME. Prices are Quinn's own past quotes (Nov-Dec 2026), not market data. null = the bot will NOT quote it and will ask Quinn for a number.",
+  "insuranceCleared": false,
+  "minimumQuote": 75,
+  "services": {
+    "leaf_cleanup": {
+      "label": "Leaf cleanup (one-time sweep, haul away)",
+      "tiers": {
+        "light_coverage": { "price": 225, "desc": "light leaf coverage, one visit" },
+        "townhouse_small": { "price": 275, "desc": "small townhouse/rowhouse lot, rake and haul" },
+        "standard": { "price": 350, "desc": "average lot, moderate leaves" },
+        "large_heavy": { "price": 650, "desc": "large lot, heavy leaves" },
+        "acre_plus_heavy": { "price": 750, "desc": "acre or more, heavy oak/poplar leaves" }
+      }
+    },
+    "snow_removal": {
+      "needsInsurance": true,
+      "label": "Snow removal (per visit, salt extra)",
+      "tiers": {
+        "2_4_in": { "price": 120, "desc": "2-4 inches" },
+        "4_8_in": { "price": null, "desc": "4-8 inches" },
+        "8_12_in": { "price": null, "desc": "8-12 inches" },
+        "12_18_in": { "price": null, "desc": "12-18 inches" },
+        "18_plus_in": { "price": 350, "desc": "18 inches or more" }
+      }
+    },
+    "root_removal": {
+      "label": "Root and debris removal (front bed)",
+      "tiers": { "front_bed": { "price": 550, "desc": "roots over 1 inch, about 12 inches deep, haul debris", "floor": 400 } }
+    },
+    "bed_weeding": {
+      "label": "Bed weeding",
+      "tiers": { "front_bed": { "price": 95, "desc": "front bed weeding" } }
+    },
+    "mulch": {
+      "label": "Mulch install",
+      "tiers": {
+        "labor_only_bed": { "price": 280, "desc": "customer has the mulch, spreading only" },
+        "install_3_5_yd": { "price": 720, "desc": "3.5 yards bagged mulch, delivery, spreading, cleanup" },
+        "other": { "price": null, "desc": "any other size: needs yards and material cost" }
+      }
+    },
+    "lawn_mowing": {
+      "label": "Lawn mowing",
+      "tiers": { "any": { "price": null, "range": [35, 150], "desc": "depends on lot size, obstacles, grass height" } }
+    },
+    "full_cleanup": {
+      "label": "Full property cleanup",
+      "tiers": { "any": { "price": null, "range": [100, 400], "desc": "depends on scope" } }
+    },
+    "holiday_lights": {
+      "label": "Holiday lighting (installed, customer keeps lights)",
+      "tiers": {
+        "starter_75ft": { "price": 575, "desc": "up to 75 ft of roofline" },
+        "classic_140ft": { "price": 895, "desc": "76-140 ft" },
+        "deluxe_200ft": { "price": 1195, "desc": "141-200 ft" },
+        "estate_280ft": { "price": 1595, "desc": "201-280 ft" },
+        "custom": { "price": null, "desc": "over 280 ft: custom quote" }
+      }
+    }
+  }
+}

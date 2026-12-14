@@ -1,0 +1,7 @@
+{
+  "_note": "EDIT ME. When Quinn can look at a job. Times are America/New_York, 24h.",
+  "timezone": "America/New_York",
+  "weekday": { "from": "15:45", "to": "18:30" },
+  "weekend": { "from": "09:00", "to": "16:00" },
+  "blackoutDates": []
+}

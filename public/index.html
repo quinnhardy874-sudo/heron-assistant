@@ -278,6 +278,7 @@
   <div class="tab active" onclick="switchTab('price')">💵 Price</div>
   <div class="tab" onclick="switchTab('schedule')">📅 Schedule</div>
   <div class="tab" onclick="switchTab('log')">📋 Log</div>
+  <div class="tab" onclick="switchTab('leads');loadLeads()">👥 Leads</div>
 </div>
 
 <!-- PRICE PANEL -->
@@ -376,6 +377,32 @@
   </div>
 </div>
 
+<!-- LEADS PANEL -->
+<div class="panel" id="panel-leads">
+  <div class="card">
+    <div class="card-title">➕ New lead</div>
+    <label>Paste the message (Messenger, Nextdoor, text)</label>
+    <textarea id="leadText" placeholder="Paste what the customer wrote..."></textarea>
+    <label>Source</label>
+    <select id="leadSource">
+      <option>Facebook ad</option><option>Facebook organic</option><option>Nextdoor</option>
+      <option>Door hanger</option><option>Referral</option><option>Google</option><option>Other</option>
+    </select>
+    <button class="btn btn-primary" onclick="addLead()">DRAFT MY REPLY</button>
+    <div class="error-box" id="leadError"></div>
+    <div id="leadDraft"></div>
+  </div>
+  <div class="card">
+    <div class="card-title">👥 Leads</div>
+    <div id="leadList"><div class="empty-state">Loading...</div></div>
+  </div>
+  <div class="card">
+    <div class="card-title">💸 Ad spend this month</div>
+    <input type="text" id="spendAmt" placeholder="35">
+    <button class="btn btn-primary" onclick="saveSpend()">SAVE FACEBOOK AD SPEND</button>
+  </div>
+</div>
+
 <script>
 // ─── STATE ───────────────────────────────────────────
 let selectedService = 'Mowing';
@@ -402,7 +429,7 @@ try {
 
 // ─── UI HELPERS ──────────────────────────────────────
 function switchTab(tab) {
-  ['price','schedule','log'].forEach((t,i) => {
+  ['price','schedule','log','leads'].forEach((t,i) => {
     document.querySelectorAll('.tab')[i].classList.toggle('active', t===tab);
     document.getElementById('panel-'+t).classList.toggle('active', t===tab);
   });
@@ -466,7 +493,7 @@ function addLog(type, detail) {
 // ─── GOOGLE CALENDAR ─────────────────────────────────
 async function connectCalendar() {
   try {
-    const res = await fetch('/api/auth-url');
+    const res = await heronFetch('/api/auth-url');
     const data = await res.json();
     const popup = window.open(data.url, 'google-auth', 'width=500,height=600');
     
@@ -493,9 +520,8 @@ async function connectCalendar() {
 async function addToCalendar(eventData) {
   if (!calTokens) return null;
   try {
-    const res = await fetch('/api/add-event', {
+    const res = await heronFetch('/api/add-event', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ tokens: calTokens, event: eventData })
     });
     const data = await res.json();
@@ -536,24 +562,25 @@ async function geocode(address) {
   } catch { return null; }
 }
 
-// ─── CLAUDE API ──────────────────────────────────────
+// ─── SERVER ACCESS ───────────────────────────────────
+function heronKey() {
+  let k = localStorage.getItem('heron_key');
+  if (!k) { k = prompt('Heron key (from your Vercel settings)'); if (k) localStorage.setItem('heron_key', k); }
+  return k || '';
+}
+async function heronFetch(url, opts = {}) {
+  const res = await fetch(url, { ...opts, headers: { 'Content-Type': 'application/json', ...(opts.headers || {}), 'X-Heron-Key': heronKey() } });
+  if (res.status === 401) { localStorage.removeItem('heron_key'); throw new Error('Wrong key. Try again.'); }
+  return res;
+}
+const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// ─── CLAUDE API (server side, key never in the browser) ─
 async function callClaude(messages, system) {
-  const res = await fetch('https://api.anthropic.com/v1/messages', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      model: 'claude-sonnet-4-20250514',
-      max_tokens: 1000,
-      system,
-      messages
-    })
-  });
-  if (!res.ok) {
-    const err = await res.json();
-    throw new Error(err.error?.message || 'Claude API error');
-  }
+  const res = await heronFetch('/api/claude', { method: 'POST', body: JSON.stringify({ system, messages, max_tokens: 1000 }) });
   const data = await res.json();
-  return data.content[0].text;
+  if (!res.ok) throw new Error(data.error || 'Claude API error');
+  return data.text;
 }
 
 // ─── GET PRICE ───────────────────────────────────────
@@ -562,60 +589,35 @@ async function getPrice() {
   setLoading('price', true);
   hideResult('priceResult');
   hideError('priceError');
-
   try {
-    const system = `You are a pricing assistant for Heron Landscaping, a professional landscaping company in Towson, Maryland run by Quinn.
-Analyze the yard photo and give a realistic price estimate.
-
-Towson/Baltimore area pricing:
-- Mowing: $35-$150 (lot size, obstacles, grass height)
-- Edging: $25-$60
-- Mulching: $75-$350 (bed count, bag estimate at $5/bag installed)
-- Weed Removal: $50-$200 (severity)
-- Full Cleanup: $100-$400
-- Lawn Striping: $50-$120
-
-Respond EXACTLY in this format (no extra text):
-RANGE: $[low]-$[high]
-RECOMMENDED: $[best price]
-WHY: [2 sentences about what you see]
-TIME: [X-Y hours]
-UPSELL: [one tip for Quinn to make more money on this job]`;
-
-    const result = await callClaude([{
-      role: 'user',
-      content: [
-        { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: photoBase64 } },
-        { type: 'text', text: `Service: ${selectedService}\nNotes: ${document.getElementById('priceNotes').value || 'none'}` }
-      ]
-    }], system);
-
-    const get = (key) => { const m = result.match(new RegExp(key + ':\\s*(.+)')); return m ? m[1].trim() : ''; };
-    const range = get('RANGE');
-    const rec = get('RECOMMENDED');
-    const why = get('WHY');
-    const time = get('TIME');
-    const upsell = get('UPSELL');
-
-    document.getElementById('priceResultContent').innerHTML = `
-      <div class="price-range">Estimate Range</div>
-      <span class="price-big">${range}</span>
-      <div class="rec-box">✅ Charge: <strong>${rec}</strong></div>
-      <div class="why-text">${why}</div>
-      <div class="meta-row">
-        <div class="badge">⏱ ${time}</div>
-        <div class="badge">🛠 ${selectedService}</div>
-      </div>
-      ${upsell ? `<div class="tip-box">💡 Upsell: ${upsell}</div>` : ''}
-    `;
+    const res = await heronFetch('/api/quote', { method: 'POST', body: JSON.stringify({
+      images: [{ media_type: 'image/jpeg', data: photoBase64 }],
+      note: document.getElementById('priceNotes').value || '',
+      serviceHint: selectedService
+    }) });
+    const q = await res.json();
+    if (!res.ok) throw new Error(q.error || 'Quote failed');
+    const flags = (q.flags || []).map(f => `<div class="error-box show" style="margin:8px 0;">⚠️ ${esc(f)}</div>`).join('');
+    const risks = (q.risks || []).map(r => `<li>${esc(r)}</li>`).join('');
+    let top;
+    if (q.needsOwnerPrice) {
+      const range = q.range ? ` Typical range: $${q.range[0]}-$${q.range[1]}.` : '';
+      top = `<div class="price-range">No price on file</div><span class="price-big">YOU SET IT</span>
+        <div class="rec-box">${esc(q.ask)}${range}</div>`;
+    } else {
+      top = `<div class="price-range">${esc(q.label)}</div><span class="price-big">$${q.price}</span>
+        <div class="rec-box">Customer text (copy it):<br><br>${esc(q.draft.text).replace(/\n/g,'<br>')}</div>`;
+    }
+    document.getElementById('priceResultContent').innerHTML = `${top}${flags}
+      <div class="why-text">Assumption: ${esc(q.assumption)}</div>
+      <div class="meta-row"><div class="badge">⏱ ${esc(q.hours)} hrs</div><div class="badge">🛠 ${esc(q.service)} / ${esc(q.tier)}</div></div>
+      ${risks ? `<div class="tip-box">Risks:<ul>${risks}</ul></div>` : ''}`;
     showResult('priceResult');
-    addLog('💵 Price Estimate', `${selectedService} — ${rec}`);
-
-    // Pre-fill schedule tab
+    addLog('💵 Price Estimate', q.needsOwnerPrice ? `${selectedService} - owner price needed` : `${q.label} - $${q.price}`);
     document.getElementById('schedService').value = selectedService;
-    document.getElementById('jobPrice').value = rec.replace(/[^0-9]/g,'');
+    if (!q.needsOwnerPrice) document.getElementById('jobPrice').value = q.price;
   } catch(err) {
-    showError('priceError', '⚠️ ' + err.message);
+    showError('priceError', '⚠️ ' + esc(err.message));
   } finally {
     setLoading('price', false);
   }
@@ -741,6 +743,44 @@ NOTE: [one practical tip for this job]`;
   } finally {
     setLoading('sched', false);
   }
+}
+// ─── LEADS ───────────────────────────────────────────
+async function addLead() {
+  const text = document.getElementById('leadText').value.trim();
+  hideError('leadError');
+  if (!text) { showError('leadError', '⚠️ Paste the customer message first.'); return; }
+  try {
+    const res = await heronFetch('/api/leads', { method: 'POST', body: JSON.stringify({ text, source: document.getElementById('leadSource').value }) });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+    document.getElementById('leadDraft').innerHTML = `<div class="rec-box"><strong>Draft reply</strong> (also sent to your phone):<br><br>${esc(data.draft.text).replace(/\n/g,'<br>')}</div>`;
+    document.getElementById('leadText').value = '';
+    loadLeads();
+  } catch (err) { showError('leadError', '⚠️ ' + esc(err.message)); }
+}
+async function loadLeads() {
+  try {
+    const res = await heronFetch('/api/leads');
+    const { leads } = await res.json();
+    const el = document.getElementById('leadList');
+    if (!leads.length) { el.innerHTML = '<div class="empty-state">No leads yet</div>'; return; }
+    el.innerHTML = leads.map(l => `<div class="log-item" style="display:block">
+      <strong>${esc(l.name || 'Unnamed')}</strong> · ${esc(l.service || '?')} · ${esc(l.source)}${l.quote != null ? ' · $' + esc(l.quote) : ''}
+      <div style="font-size:11px;color:var(--gray);margin:2px 0 6px">${esc(l.nextStep)}${l.replyMinutes != null ? ' · replied in ' + l.replyMinutes + ' min' : ''}</div>
+      <select onchange="patchLead('${esc(l.id)}',{status:this.value})">${['New','Quoted','Booked','Done','Lost'].map(s => `<option${s===l.status?' selected':''}>${s}</option>`).join('')}</select>
+      <label style="display:inline-flex;gap:6px;margin-left:8px"><input type="checkbox" ${l.paid?'checked':''} onchange="patchLead('${esc(l.id)}',{paid:this.checked})"> paid</label>
+      <button class="btn" style="padding:4px 10px;margin-left:8px" onclick="patchLead('${esc(l.id)}',{customerReplied:true})">they replied</button>
+    </div>`).join('');
+  } catch (err) { document.getElementById('leadList').innerHTML = `<div class="empty-state">${esc(err.message)}</div>`; }
+}
+async function patchLead(id, patch) {
+  await heronFetch('/api/leads?id=' + encodeURIComponent(id), { method: 'PATCH', body: JSON.stringify(patch) });
+  loadLeads();
+}
+async function saveSpend() {
+  const amount = document.getElementById('spendAmt').value;
+  const res = await heronFetch('/api/spend', { method: 'POST', body: JSON.stringify({ source: 'Facebook ad', amount }) });
+  alert(res.ok ? 'Saved' : 'Could not save');
 }
 </script>
 </body>
