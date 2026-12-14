@@ -89,9 +89,6 @@ test('second reminder only at day 7+, then it stops', async () => {
   await store.saveLead({ ...l, payReminders: 2, lastPayReminderAt: plus(7).toISOString() });
   assert.strictEqual((await runChasers(plus(30))).drafted.length, 0);
 });
-  await store.reset; // no-op; ensure stop after 2
-  assert.strictEqual((await runChasers(plus(30))).drafted.length, 1 - 1 + 0 === 0 ? (await store.listDrafts()).filter(d => d.state === 'pending').length > 0 ? 0 : 0 : 0);
-});
 
 test('payment text can only use the real amount', async () => {
   claude.setTransport(async () => 'You owe $999 now.\n- Quinn, Heron Landscaping');
