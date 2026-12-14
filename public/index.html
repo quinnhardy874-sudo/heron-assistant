@@ -308,6 +308,9 @@
     </div>
     <label>Extra Notes</label>
     <textarea id="priceNotes" placeholder="Overgrown, steep hill, tight fence, large beds..."></textarea>
+    <label>Job (pick it yourself, no AI needed)</label>
+    <select id="pickService" onchange="fillTiers()"><option value="">Let AI decide from the photo</option></select>
+    <select id="pickTier" style="display:none"></select>
     <button class="btn btn-primary" id="priceBtn" onclick="getPrice()">GET ESTIMATE</button>
   </div>
 
@@ -585,15 +588,19 @@ async function callClaude(messages, system) {
 
 // ─── GET PRICE ───────────────────────────────────────
 async function getPrice() {
-  if (!photoBase64) { showError('priceError', '⚠️ Take or upload a photo first.'); return; }
+  const pickSvc = document.getElementById('pickService').value;
+  const pickTier = document.getElementById('pickTier').value;
+  const manual = !!(pickSvc && pickTier);
+  if (!manual && !photoBase64) { showError('priceError', '⚠️ Pick the job and size, or add a photo.'); return; }
   setLoading('price', true);
   hideResult('priceResult');
   hideError('priceError');
   try {
     const res = await heronFetch('/api/quote', { method: 'POST', body: JSON.stringify({
-      images: [{ media_type: 'image/jpeg', data: photoBase64 }],
+      images: photoBase64 ? [{ media_type: 'image/jpeg', data: photoBase64 }] : [],
       note: document.getElementById('priceNotes').value || '',
-      serviceHint: selectedService
+      serviceHint: selectedService,
+      ...(manual ? { service: pickSvc, tier: pickTier } : {})
     }) });
     const q = await res.json();
     if (!res.ok) throw new Error(q.error || 'Quote failed');
@@ -744,6 +751,24 @@ NOTE: [one practical tip for this job]`;
     setLoading('sched', false);
   }
 }
+// ─── JOB PICKER (works with no AI) ───────────────────
+let pricingCatalog = [];
+async function loadPricing() {
+  try {
+    const res = await heronFetch('/api/pricing');
+    pricingCatalog = (await res.json()).services || [];
+    const sel = document.getElementById('pickService');
+    sel.innerHTML = '<option value="">Let AI decide from the photo</option>' + pricingCatalog.map(x => `<option value="${esc(x.key)}">${esc(x.label)}</option>`).join('');
+  } catch (e) { /* picker just stays empty */ }
+}
+function fillTiers() {
+  const svc = pricingCatalog.find(x => x.key === document.getElementById('pickService').value);
+  const t = document.getElementById('pickTier');
+  t.style.display = svc ? '' : 'none';
+  t.innerHTML = svc ? svc.tiers.map(x => `<option value="${esc(x.key)}">${esc(x.desc)}${x.hasPrice ? '' : ' (no price set)'}</option>`).join('') : '';
+}
+window.addEventListener('load', () => { if (localStorage.getItem('heron_key')) loadPricing(); });
+
 // ─── LEADS ───────────────────────────────────────────
 async function addLead() {
   const text = document.getElementById('leadText').value.trim();

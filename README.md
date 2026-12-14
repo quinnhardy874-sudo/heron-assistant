@@ -8,6 +8,10 @@ Lead, quote and follow-up bots for Heron Landscaping. One Vercel app, one shared
 - No secrets in this repo (it is public). Everything sensitive is a Vercel environment variable (see `.env.example`).
 - Snow removal drafts carry a "needs insurance confirmed" flag and need a second deliberate tap, until `insuranceCleared` is set to `true` in `config/pricing.json`.
 
+## No AI key? Fine.
+Leave `ANTHROPIC_API_KEY` out. Everything still runs: phone/zip/service are pulled out with plain rules, you pick the job and size from the Price tab dropdown, prices come from the table, and every text is a template. You lose: reading photos, and nicer-sounding custom wording.
+The other "keys" below (HERON_API_KEY, SIGNING_SECRET, CRON_SECRET, NTFY_TOPIC) are just passwords you make up. Only Upstash (storage) is an outside account.
+
 ## One-time setup (about 20 minutes)
 1. Vercel project > Settings > Environment Variables: fill in everything in `.env.example`.
 2. Free Upstash Redis database (upstash.com), paste its REST URL and token.

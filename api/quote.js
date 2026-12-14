@@ -7,9 +7,10 @@ module.exports = async (req, res) => {
   if (!requireKey(req, res)) return;
   if (!enabled('QUOTE')) return res.status(503).json({ error: 'quote bot is turned off' });
   try {
-    const { images, note, leadId, serviceHint } = req.body || {};
-    if (!Array.isArray(images) || !images.length) return res.status(400).json({ error: 'at least one image required' });
-    res.json(await handleQuote({ images, note, leadId, serviceHint }));
+    const { images, note, leadId, serviceHint, service, tier } = req.body || {};
+    const manual = service && tier;
+    if (!manual && (!Array.isArray(images) || !images.length)) return res.status(400).json({ error: 'choose a job and size, or send a photo' });
+    res.json(await handleQuote({ images: images || [], note, leadId, serviceHint, service, tier }));
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
