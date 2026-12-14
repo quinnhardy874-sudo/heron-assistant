@@ -76,7 +76,7 @@ test('payment chaser: silent before day 3, polite at day 3', async () => {
 
 test('paid jobs are never chased', async () => {
   await store.saveLead(done({ paid: true, paidAt: plus(1).toISOString() }));
-  assert.strictEqual((await runChasers(plus(10))).drafted.length, 0);
+  assert.ok((await runChasers(plus(10))).drafted.every(d => d.kind !== 'pay_chase'));
 });
 
 test('second reminder only at day 7+, then it stops', async () => {
@@ -94,4 +94,29 @@ test('payment text can only use the real amount', async () => {
   claude.setTransport(async () => 'You owe $999 now.\n- Quinn, Heron Landscaping');
   await store.saveLead(done()); await runChasers(plus(3));
   assert.doesNotMatch((await store.listDrafts())[0].text, /\$999/);
+});
+
+// ---- bot 5 ----
+test('review ask: only after paid + 2 days, once', async () => {
+  claude.setTransport(async () => 'Thanks Robyn! A quick review would help, and $50 off for a friend.\n- Quinn, Heron Landscaping');
+  await store.saveLead(done({ paid: true, paidAt: T0.toISOString() }));
+  assert.strictEqual((await runChasers(plus(1))).drafted.length, 0);
+  const r = await runChasers(plus(2));
+  assert.deepStrictEqual(r.drafted.map(d => d.kind), ['review_ask']);
+  const l = (await store.listLeads())[0];
+  await store.saveLead(applyApproval(l, { kind: 'review_ask' }, plus(2)));
+  store.reset(); await store.saveLead({ ...l, reviewAskedAt: plus(2).toISOString() });
+  assert.strictEqual((await runChasers(plus(20))).drafted.length, 0);
+});
+
+test('unpaid job gets a payment chase, never a review ask', async () => {
+  await store.saveLead(done());
+  const r = await runChasers(plus(5));
+  assert.ok(r.drafted.every(d => d.kind === 'pay_chase'));
+});
+
+test('review text cannot invent other dollar amounts', async () => {
+  claude.setTransport(async () => 'Thanks! $100 off for friends.\n- Quinn, Heron Landscaping');
+  await store.saveLead(done({ paid: true, paidAt: T0.toISOString() })); await runChasers(plus(2));
+  assert.doesNotMatch((await store.listDrafts())[0].text, /\$100/);
 });
